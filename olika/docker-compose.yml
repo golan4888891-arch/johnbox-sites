@@ -1,0 +1,18 @@
+services:
+  olika:
+    image: php:8.3-apache
+    restart: unless-stopped
+    environment:
+      - LEADS_TO=${LEADS_TO}
+      - MAIL_FROM=${MAIL_FROM}
+    command: ["sh","-c","rm -rf /var/www/html/* && curl -fsSL https://codeload.github.com/golan4888891-arch/johnbox-sites/tar.gz/main | tar xz --strip-components=2 -C /var/www/html johnbox-sites-main/olika && rm -f /var/www/html/docker-compose.yml && mkdir -p /var/www/olika-leads && chown www-data /var/www/olika-leads && apache2-foreground"]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.olika.rule=Host(`olika.john-box.com`)
+      - traefik.http.routers.olika.entrypoints=websecure
+      - traefik.http.routers.olika.tls.certresolver=letsencrypt
+      - traefik.http.services.olika.loadbalancer.server.port=80
+    volumes:
+      - leads:/var/www/olika-leads
+volumes:
+  leads:
