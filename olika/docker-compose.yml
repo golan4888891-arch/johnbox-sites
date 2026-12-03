@@ -4,7 +4,8 @@ services:
     restart: unless-stopped
     environment:
       - LEADS_TO=${LEADS_TO}
-      - MAIL_FROM=${MAIL_FROM}
+      - MAIL_API_TOKEN=${MAIL_API_TOKEN}
+      - MAIL_MAILBOX_ID=${MAIL_MAILBOX_ID}
     command: ["sh","-c","rm -rf /var/www/html/* && curl -fsSL https://codeload.github.com/golan4888891-arch/johnbox-sites/tar.gz/main | tar xz --strip-components=2 -C /var/www/html johnbox-sites-main/olika && rm -f /var/www/html/docker-compose.yml && mkdir -p /var/www/olika-leads && chown www-data /var/www/olika-leads && apache2-foreground"]
     labels:
       - traefik.enable=true

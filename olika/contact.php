@@ -1,9 +1,8 @@
 <?php
-// Olika contact form handler: validates, stores every lead, emails a notification.
+// Olika contact form: validate, store every lead, send notification via Hostinger Mail API.
 header('Content-Type: application/json; charset=utf-8');
 
 $TO      = getenv('LEADS_TO') ?: '';
-$FROM    = getenv('MAIL_FROM') ?: 'info@john-box.com';
 $LOGFILE = __DIR__ . '/../olika-leads/leads.csv'; // outside web root
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); echo '{"ok":false}'; exit; }
@@ -21,20 +20,35 @@ if ($name === '' || !preg_match('/^[0-9+\-\s]{9,15}$/', $phone) || !$consent) {
   http_response_code(422); echo '{"ok":false}'; exit;
 }
 
-// simple rate limit: 5 per IP per hour
+// rate limit: 5 per IP per hour
 $ip = $_SERVER['REMOTE_ADDR'] ?? '';
 $rl = sys_get_temp_dir() . '/olika_rl_' . md5($ip);
 $hits = array_filter(explode("\n", @file_get_contents($rl) ?: ''), fn($t) => $t && $t > time() - 3600);
 if (count($hits) >= 5) { http_response_code(429); echo '{"ok":false}'; exit; }
 $hits[] = time(); file_put_contents($rl, implode("\n", $hits));
 
-// store lead (consent evidence: timestamp + IP)
+// store lead with consent evidence
 @mkdir(dirname($LOGFILE), 0750, true);
 $fh = fopen($LOGFILE, 'a');
 if ($fh) { fputcsv($fh, [date('c'), $ip, $name, $phone, $email, $topic, $message, 'consent=yes']); fclose($fh); }
 
 $body = "פנייה חדשה מאתר אוליקה\n\nשם: $name\nטלפון: $phone\nאימייל: $email\nנושא: $topic\n\n$message\n";
-$headers = "From: אוליקה <$FROM>\r\nContent-Type: text/plain; charset=UTF-8\r\n" . ($email ? "Reply-To: $email\r\n" : '');
-if ($TO) @mail($TO, '=?UTF-8?B?' . base64_encode("פנייה חדשה מהאתר – $name") . '?=', $body, $headers);
+
+$token = getenv('MAIL_API_TOKEN'); $mbox = getenv('MAIL_MAILBOX_ID');
+if ($TO && $token && $mbox) {
+  $payload = json_encode([
+    'to' => [$TO],
+    'displayName' => 'אתר אוליקה',
+    'subject' => "פנייה חדשה מהאתר – $name",
+    'text' => $body,
+  ], JSON_UNESCAPED_UNICODE);
+  $ch = curl_init("https://api.mail.hostinger.com/api/v1/mailboxes/$mbox/send");
+  curl_setopt_array($ch, [
+    CURLOPT_POST => true, CURLOPT_POSTFIELDS => $payload, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15,
+    CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $token, 'Content-Type: application/json'],
+  ]);
+  $res = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+  if ($code < 200 || $code >= 300) error_log("olika mail send failed: HTTP $code $res");
+}
 
 echo '{"ok":true}';
