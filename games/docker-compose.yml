@@ -1,0 +1,11 @@
+services:
+  games:
+    image: php:8.3-apache
+    restart: unless-stopped
+    command: ["sh","-c","rm -rf /var/www/html/* && curl -fsSL https://codeload.github.com/golan4888891-arch/johnbox-sites/tar.gz/main | tar xz --strip-components=2 -C /var/www/html johnbox-sites-main/games && rm -f /var/www/html/docker-compose.yml && apache2-foreground"]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.games.rule=Host(`games.john-box.com`)
+      - traefik.http.routers.games.entrypoints=websecure
+      - traefik.http.routers.games.tls.certresolver=letsencrypt
+      - traefik.http.services.games.loadbalancer.server.port=80

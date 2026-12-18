@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>הבלוקים של ג'ון</title>
+<meta name="claude:search" content="משחק בלוקים נופלים קלאסי לטלפון, בלי פרסומות. מסובבים ומזיזים צורות כדי למלא שורות שלמות ולמחוק אותן. עיצוב כהה עם זהב, כפתורי מגע גדולים והחלקות על הלוח. דומה למשחקי פאזל בלוקים נופלים.">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f0d0a;--panel:#1a1611;--gold:#d4a84b;--gold2:#f0cf7a;--ink:#f3ead8;--dim:#9b8c70}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 Heebo,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{height:100%;display:flex;flex-direction:column;max-width:520px;margin:0 auto;padding:10px 12px calc(8px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{margin:0;font-size:22px;font-weight:900;color:var(--gold2);line-height:1.05}
+.stats{display:flex;gap:6px}
+.stat{background:var(--panel);border:1px solid #3a2f1d;border-radius:10px;padding:3px 9px;text-align:center}
+.stat b{display:block;font-size:17px;color:var(--gold2)}
+.stat span{font-size:12px;color:var(--dim)}
+#mid{flex:1;display:flex;gap:10px;align-items:center;justify-content:center;padding:8px 0;min-height:0}
+#boardWrap{position:relative;height:100%;aspect-ratio:1/2;max-width:100%}
+#board{width:100%;height:100%;display:block;border-radius:10px;border:2px solid var(--gold);background:#0a0907;box-shadow:0 0 30px #d4a84b22}
+#side{display:flex;flex-direction:column;gap:8px;align-items:center}
+#next{width:64px;height:64px;background:var(--panel);border:1px solid #3a2f1d;border-radius:10px}
+.small{font-size:12px;color:var(--dim)}
+#pause{width:64px;height:44px;border-radius:10px;border:1px solid var(--gold);background:transparent;color:var(--gold2);font:700 15px Heebo,sans-serif}
+.sb{width:64px;height:40px;border-radius:10px;border:1px solid #4a3c22;background:transparent;color:var(--gold2);font:700 13px Heebo,sans-serif}
+#over{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#0f0d0ae6;border-radius:10px;text-align:center;padding:12px}
+#over h2{margin:0;font-size:28px;color:var(--gold2)}
+#over button{height:48px;padding:0 26px;border-radius:12px;border:0;background:var(--gold);color:#1a1307;font:900 18px Heebo,sans-serif}
+#pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#pad button{height:64px;border-radius:14px;border:1px solid #4a3c22;background:linear-gradient(#2a2217,#1a1611);color:var(--gold2);font:900 24px Heebo,sans-serif;touch-action:none}
+#pad button:active{background:var(--gold);color:#1a1307}
+footer{text-align:center;font-size:12px;color:var(--dim);padding-top:6px}
+</style>
+<div id="app">
+  <header>
+    <h1>הבלוקים<br>של ג'ון</h1>
+    <div class="stats">
+      <div class="stat"><b id="score">0</b><span>ניקוד</span></div>
+      <div class="stat"><b id="lines">0</b><span>שורות</span></div>
+      <div class="stat"><b id="level">1</b><span>שלב</span></div>
+      <div class="stat"><b id="best">0</b><span>שיא</span></div>
+    </div>
+  </header>
+  <div id="mid">
+    <div id="boardWrap">
+      <canvas id="board"></canvas>
+      <div id="over"><h2 id="overTitle">נגמר המשחק</h2><div id="overText"></div><button id="again">משחק חדש</button></div>
+    </div>
+    <div id="side">
+      <span class="small">הבאה</span>
+      <canvas id="next" width="128" height="128"></canvas>
+      <button id="pause">עצור</button>
+      <button id="snd" class="sb">צליל ✓</button>
+      <button id="mus" class="sb">מוזיקה ✓</button>
+    </div>
+  </div>
+  <div id="pad" dir="ltr">
+    <button data-a="left" aria-label="שמאלה">◀</button>
+    <button data-a="down" aria-label="למטה">▼</button>
+    <button data-a="drop" aria-label="הפלה">⤓</button>
+    <button data-a="rotate" aria-label="סיבוב">⟳</button>
+    <button data-a="right" aria-label="ימינה">▶</button>
+  </div>
+  <footer>נוצר על ידי ג'ון בוקס</footer>
+</div>
+<script>
+{
+const W=10,H=20;
+const COLORS=['#e8b84a','#d9734a','#5fb3a8','#c75b7a','#8fb85a','#6f8fd6','#b07ad6'];
+const SHAPES=[
+ [[1,1,1,1]],
+ [[1,1],[1,1]],
+ [[0,1,0],[1,1,1]],
+ [[1,0,0],[1,1,1]],
+ [[0,0,1],[1,1,1]],
+ [[0,1,1],[1,1,0]],
+ [[1,1,0],[0,1,1]]
+];
+const cv=document.getElementById('board'),cx=cv.getContext('2d');
+const nv=document.getElementById('next'),nx=nv.getContext('2d');
+const $=id=>document.getElementById(id);
+let grid,cur,nextP,score,lines,level,over,paused,dropT,last=0,bag=[];
+let best=0;try{best=+localStorage.getItem('jb_best')||0}catch(e){}
+
+let AC=null,sOn=true,mOn=true,mT=null,mI=0;
+try{sOn=localStorage.getItem('jb_snd')!=='0';mOn=localStorage.getItem('jb_mus')!=='0'}catch(e){}
+function ac(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
+function tone(f,d,type,vol,when,slide){const a=ac();if(!a)return;const t=a.currentTime+(when||0),o=a.createOscillator(),g=a.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(vol||.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02)}
+const sfx={
+ move:()=>tone(220,.04,'square',.03),
+ rotate:()=>tone(440,.06,'square',.04,0,660),
+ lock:()=>tone(120,.08,'triangle',.08),
+ drop:()=>tone(300,.12,'square',.05,0,90),
+ line:n=>{[523,659,784,1047].slice(0,n+1).forEach((f,i)=>tone(f,.12,'square',.06,i*.07))},
+ level:()=>{[523,659,784,1047,1319].forEach((f,i)=>tone(f,.1,'triangle',.07,i*.06))},
+ over:()=>{[392,330,262,196].forEach((f,i)=>tone(f,.25,'triangle',.08,i*.18))}
+};
+function play(k,n){if(sOn)sfx[k](n)}
+const MEL=[659,0,587,523,587,659,0,784,698,659,587,0,523,587,659,0,587,0,523,440,494,523,0,587,659,0,0,0,523,494,440,0];
+const BAS=[131,131,196,196,175,175,196,196];
+function musStep(){if(!mOn||paused||over||!AC){mT=setTimeout(musStep,200);return}
+ const beat=Math.max(.13,.22-(level-1)*.008),f=MEL[mI%MEL.length];if(f)tone(f,beat*.9,'square',.025);if(mI%4===0)tone(BAS[(mI/4|0)%BAS.length],beat*3.6,'triangle',.05);mI++;mT=setTimeout(musStep,beat*1000)}
+musStep();
+function newBag(){bag=[0,1,2,3,4,5,6];for(let i=6;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}}
+function take(){if(!bag.length)newBag();const t=bag.pop();return{t,m:SHAPES[t].map(r=>r.slice()),x:0,y:0}}
+function spawn(){cur=nextP||take();nextP=take();cur.x=Math.floor((W-cur.m[0].length)/2);cur.y=-1;if(hit(cur.m,cur.x,cur.y+1)){cur.y=0;if(hit(cur.m,cur.x,cur.y))end()}else cur.y=0;drawNext()}
+function hit(m,x,y){for(let r=0;r<m.length;r++)for(let c=0;c<m[r].length;c++){if(!m[r][c])continue;const gx=x+c,gy=y+r;if(gx<0||gx>=W||gy>=H)return true;if(gy>=0&&grid[gy][gx]>=0)return true}return false}
+function rot(m){return m[0].map((_,c)=>m.map(r=>r[c]).reverse())}
+function reset(){grid=Array.from({length:H},()=>Array(W).fill(-1));score=0;lines=0;level=1;over=false;paused=false;nextP=null;bag=[];spawn();$('over').style.display='none';$('pause').textContent='עצור';ui()}
+function speed(){return Math.max(90,1000-(level-1)*85)}
+function lock(){cur.m.forEach((r,ry)=>r.forEach((v,rx)=>{if(v&&cur.y+ry>=0)grid[cur.y+ry][cur.x+rx]=cur.t}));
+ if(cur.y<=0&&cur.m.some((r,ry)=>r.some(v=>v)&&cur.y+ry<0)){end();return}
+ let n=0;for(let y=H-1;y>=0;y--){if(grid[y].every(v=>v>=0)){grid.splice(y,1);grid.unshift(Array(W).fill(-1));n++;y++}}
+ if(n){const old=level;lines+=n;score+=[0,100,300,500,800][n]*level;level=1+Math.floor(lines/10);play('line',n);if(level>old)setTimeout(()=>play('level'),350)}else play('lock')
+ ui();spawn()}
+function move(dx,dy){if(over||paused)return false;if(!hit(cur.m,cur.x+dx,cur.y+dy)){cur.x+=dx;cur.y+=dy;if(dx)play('move');return true}if(dy)lock();return false}
+function rotate(){if(over||paused)return;const m=rot(cur.m);for(const k of[0,-1,1,-2,2]){if(!hit(m,cur.x+k,cur.y)){cur.m=m;cur.x+=k;play('rotate');return}}}
+function drop(){if(over||paused)return;let d=0;while(!hit(cur.m,cur.x,cur.y+1)){cur.y++;d++}score+=d*2;play('drop');lock();ui()}
+function soft(){if(move(0,1)){score+=1;ui()}}
+function end(){if(!over)play('over');over=true;if(score>best){best=score;try{localStorage.setItem('jb_best',best)}catch(e){}}
+ $('overTitle').textContent='נגמר המשחק';$('overText').textContent='צברת '+score+' נקודות';$('over').style.display='flex';ui()}
+function ui(){$('score').textContent=score;$('lines').textContent=lines;$('level').textContent=level;$('best').textContent=Math.max(best,score)}
+
+function size(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d)}
+function cell(g,x,y,s,col,ghost){const p=Math.max(1,s*.06);
+ if(ghost){g.strokeStyle=col+'88';g.lineWidth=Math.max(1,s*.06);g.strokeRect(x*s+p*2,y*s+p*2,s-p*4,s-p*4);return}
+ g.fillStyle=col;g.fillRect(x*s+p,y*s+p,s-p*2,s-p*2);
+ g.fillStyle='#ffffff30';g.fillRect(x*s+p,y*s+p,s-p*2,s*.18);
+ g.fillStyle='#00000035';g.fillRect(x*s+p,y*s+s*.8,s-p*2,s*.2-p)}
+function draw(){const s=cv.width/W;cx.fillStyle='#0a0907';cx.fillRect(0,0,cv.width,cv.height);
+ cx.strokeStyle='#d4a84b14';cx.lineWidth=1;for(let i=1;i<W;i++){cx.beginPath();cx.moveTo(i*s,0);cx.lineTo(i*s,cv.height);cx.stroke()}for(let i=1;i<H;i++){cx.beginPath();cx.moveTo(0,i*s);cx.lineTo(cv.width,i*s);cx.stroke()}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(grid[y][x]>=0)cell(cx,x,y,s,COLORS[grid[y][x]]);
+ if(!over){let gy=cur.y;while(!hit(cur.m,cur.x,gy+1))gy++;
+  cur.m.forEach((r,ry)=>r.forEach((v,rx)=>{if(v&&gy+ry>=0)cell(cx,cur.x+rx,gy+ry,s,COLORS[cur.t],true)}));
+  cur.m.forEach((r,ry)=>r.forEach((v,rx)=>{if(v&&cur.y+ry>=0)cell(cx,cur.x+rx,cur.y+ry,s,COLORS[cur.t])}))}
+ if(paused&&!over){cx.fillStyle='#0f0d0acc';cx.fillRect(0,0,cv.width,cv.height);cx.fillStyle='#f0cf7a';cx.font='900 '+(s*1.1)+'px Heebo,sans-serif';cx.textAlign='center';cx.fillText('הפסקה',cv.width/2,cv.height/2)}}
+function drawNext(){nx.clearRect(0,0,128,128);const m=nextP.m,s=28,ox=(128-m[0].length*s)/2,oy=(128-m.length*s)/2;nx.save();nx.translate(ox,oy);m.forEach((r,y)=>r.forEach((v,x)=>{if(v)cell(nx,x,y,s,COLORS[nextP.t])}));nx.restore()}
+
+function loop(t){const dt=t-last;last=t;if(!over&&!paused){dropT=(dropT||0)+dt;if(dropT>speed()){dropT=0;move(0,1)}}draw();requestAnimationFrame(loop)}
+
+const acts={left:()=>move(-1,0),right:()=>move(1,0),down:soft,drop,rotate};
+const rep={left:1,right:1,down:1};
+document.querySelectorAll('#pad button').forEach(b=>{let iv,to;const a=b.dataset.a;
+ const stop=()=>{clearTimeout(to);clearInterval(iv)};
+ b.addEventListener('pointerdown',e=>{e.preventDefault();acts[a]();if(rep[a]){to=setTimeout(()=>{iv=setInterval(acts[a],60)},200)}});
+ ['pointerup','pointerleave','pointercancel'].forEach(x=>b.addEventListener(x,stop))});
+
+let sx,sy,oy,st,moved,pid=null;
+const zone=document.getElementById('mid');
+zone.style.touchAction='none';
+zone.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();pid=e.pointerId;try{zone.setPointerCapture(pid)}catch(_){}sx=e.clientX;sy=oy=e.clientY;st=Date.now();moved=false});
+zone.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;e.preventDefault();const s=cv.getBoundingClientRect().width/W*.8;let dx=e.clientX-sx,dy=e.clientY-sy;
+ while(Math.abs(dx)>=s){move(dx>0?1:-1,0);sx+=dx>0?s:-s;dx=e.clientX-sx;moved=true}
+ while(dy>=s*1.2){soft();sy+=s*1.2;dy=e.clientY-sy;moved=true}});
+const up=e=>{if(e.pointerId!==pid)return;pid=null;const quick=Date.now()-st<250,total=e.clientY-oy;if(!moved&&quick)rotate();else if(quick&&total>60)drop()};
+zone.addEventListener('pointerup',up);zone.addEventListener('pointercancel',e=>{if(e.pointerId===pid)pid=null});
+
+addEventListener('keydown',e=>{const k={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',ArrowUp:'rotate',' ':'drop'}[e.key];if(k){e.preventDefault();acts[k]()}if(e.key==='p')togglePause()});
+function togglePause(){if(over)return;paused=!paused;$('pause').textContent=paused?'המשך':'עצור'}
+$('pause').addEventListener('click',togglePause);
+addEventListener('pointerdown',()=>ac(),true);
+function lbl(){$('snd').textContent='צליל '+(sOn?'✓':'✕');$('mus').textContent='מוזיקה '+(mOn?'✓':'✕')}
+$('snd').addEventListener('click',()=>{sOn=!sOn;try{localStorage.setItem('jb_snd',sOn?'1':'0')}catch(e){}lbl()});
+$('mus').addEventListener('click',()=>{mOn=!mOn;try{localStorage.setItem('jb_mus',mOn?'1':'0')}catch(e){}lbl()});
+lbl();
+$('again').addEventListener('click',reset);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!over&&!paused)togglePause()});
+new ResizeObserver(size).observe(cv);
+reset();size();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
