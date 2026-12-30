@@ -60,6 +60,7 @@ header{position:sticky;top:0;z-index:30;background:var(--blk);border-bottom:1px 
 .band .rule{flex:1;height:1.5px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
 .band .sep{width:1.5px;height:24px;background:var(--gold)}
 @media(max-width:600px){.band .wrap{font-size:15px;gap:12px;justify-content:center}.band .rule{display:none}}
+@media(max-width:440px){.band .wrap{font-size:min(15px,3.55vw);gap:2.2vw;padding-inline:2.4vw}.band .sep{flex:none}}
 
 /* story */
 .story{background:linear-gradient(90deg,var(--cream2),var(--cream));color:var(--ink);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
